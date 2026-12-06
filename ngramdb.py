@@ -2,19 +2,21 @@ import os
 import sqlite3
 
 class NgramDB():
-    def __init__(self, filename):
+    def __init__(self, filename, year):
         assert os.path.isfile(filename)
+        assert year in [1950, 2010]
 
         self.db = sqlite3.connect(f"file:{filename}?immutable=1", uri=True)
         self.db.execute("PRAGMA mmap_size=268435456;")
         self._cursor = self.db.cursor()
+        self.year = year
 
 
     def __exit__(self, type, value, traceback):
         self.db.close()
 
     def _get_count(self, form):
-        self._cursor.execute("SELECT count FROM ngram WHERE phrase = ?", (form,))
+        self._cursor.execute(f"SELECT post_{self.year} FROM ngram WHERE phrase = ?", (form,))
         return next(self._cursor, [0])[0]
 
     def get_count(self, form):

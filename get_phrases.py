@@ -114,10 +114,11 @@ def get_search_targets(allforms):
 
     return search_targets
 
-def iter_corpus_db(filename):
+def iter_corpus_db(filename, year):
+    assert year in [1950, 2010]
     from ngram.ngramdb import NgramDB
-    ngramdb = NgramDB(filename)
-    yield from ngramdb._cursor.execute("SELECT phrase, count FROM ngram;")
+    ngramdb = NgramDB(filename, year)
+    yield from ngramdb._cursor.execute(f"SELECT phrase, post_{year} FROM ngram;")
 
 def iter_corpus_files(files):
     for filename in files:
@@ -235,12 +236,17 @@ def main():
     parser = argparse.ArgumentParser(description="Summarize ngram usage")
     parser.add_argument("--allforms", required=True)
     parser.add_argument("--ngramdb")
+    parser.add_argument("--year", type=int, choices=[1950,2010])
     parser.add_argument("--adjust-embedded", action='store_true')
     parser.add_argument("ngram", nargs="*")
     args = parser.parse_args()
 
     if args.ngramdb and args.ngram:
         raise ValueError("Use ngram DB or ngram files, not both")
+
+    if args.ngramdb and not args.year:
+        raise ValueError("Must specify --year when using --ngramdb")
+
 
     allforms = AllForms.from_file(args.allforms)
 
@@ -250,7 +256,7 @@ def main():
     # Generate case-insensitive targets to count in the ngram corpus
     search_targets = get_search_targets(allforms)
 
-    generator = iter_corpus_files(args.ngram) if args.ngram else iter_corpus_db(args.ngramdb)
+    generator = iter_corpus_files(args.ngram) if args.ngram else iter_corpus_db(args.ngramdb, args.year)
     search_results = search_corpus(generator, search_targets)
 
 #    form_counts = get_counts(allforms, search_results, search_targets)
